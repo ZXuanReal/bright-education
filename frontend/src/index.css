@@ -6,28 +6,33 @@
   --color-primary: #635bdb;
   --color-primary-dark: #5146c8;
   --color-primary-soft: #f0efff;
+  --color-secondary: #38bdf8;
+  --color-mint: #16a477;
+  --color-sun: #f59e0b;
+  --color-orange: #f97316;
+  --color-pink: #ec4899;
 
-  --color-background: #f7f8fc;
+  --color-background: #f7f7fc;
   --color-surface: #ffffff;
 
   --color-text-primary: #181a2a;
   --color-text-secondary: #646a82;
 
-  --color-border: #e6e8f0;
+  --color-border: #e6e8f2;
   --color-success: #16a477;
   --color-warning: #e9a23b;
   --color-danger: #e45b67;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
 
-  --shadow-card: 0 1px 3px rgba(24, 26, 42, 0.04), 0 6px 20px rgba(30, 35, 90, 0.03);
-  --shadow-card-hover: 0 8px 28px rgba(30, 35, 90, 0.08), 0 2px 6px rgba(99, 91, 219, 0.06);
-  --shadow-dropdown: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 2px 6px rgba(24, 26, 42, 0.04), 0 8px 24px rgba(99, 91, 219, 0.05);
+  --shadow-card-hover: 0 12px 32px rgba(30, 35, 90, 0.09), 0 4px 12px rgba(99, 91, 219, 0.08);
+  --shadow-dropdown: 0 14px 36px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
 
-  --transition-default: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-default: 200ms cubic-bezier(0.16, 1, 0.3, 1);
 
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-synthesis: none;
@@ -57,7 +62,8 @@ h1, h2, h3, .font-display {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -70,6 +76,70 @@ select {
   }
 }
 
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes waveHand {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes starPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-15deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-float-gentle {
+  animation: floatGentle 3.6s ease-in-out infinite;
+}
+
+.animate-wave-hand {
+  transform-origin: 75% 75%;
+  animation: waveHand 1.6s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: popIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-star-pop {
+  animation: starPop 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .skeleton-shimmer {
   background: linear-gradient(90deg, #eef0f6 25%, #f7f8fc 50%, #eef0f6 75%);
   background-size: 200% 100%;
@@ -80,7 +150,11 @@ select {
   html {
     scroll-behavior: auto;
   }
-  .skeleton-shimmer {
+  .skeleton-shimmer,
+  .animate-float-gentle,
+  .animate-wave-hand,
+  .animate-pop-in,
+  .animate-star-pop {
     animation: none;
   }
   *,

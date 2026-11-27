@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { BrightyMascot } from '../components/ui/BrightyMascot';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
 
@@ -107,11 +108,18 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-violet-50 via-white to-sky-50 px-4">
       <div className="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-soft lg:grid-cols-2">
-        <div className="flex flex-col justify-between bg-gradient-to-br from-violet-600 via-violet-500 to-indigo-600 p-8 text-white">
+        <div className="flex flex-col justify-between bg-gradient-to-br from-[#635bdb] via-[#7c3aed] to-indigo-600 p-8 text-white">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-100">BRIGHT ENGLISH</div>
-            <h1 className="mt-4 text-4xl font-bold">Learn Better</h1>
-            <p className="mt-3 max-w-xs text-sm text-violet-100">Grow brighter with a modern digital learning portal built for teachers, students, and administrators.</p>
+            <div className="text-xs font-semibold uppercase tracking-[0.25em] text-violet-100">GROW BRIGHTER</div>
+            <h1 className="mt-3 font-display text-4xl font-bold">Learn Better</h1>
+            <p className="mt-3 max-w-xs text-sm text-violet-100">Grow brighter with a playful, modern English learning portal built for kids, teachers, and administrators.</p>
+            <div className="mt-6 flex items-center gap-3 rounded-2xl bg-white/10 p-3.5 backdrop-blur-sm">
+              <BrightyMascot mood="happy" size="sm" />
+              <div className="text-xs leading-relaxed text-violet-100">
+                <div className="font-bold text-white">Meet Brighty!</div>
+                Your friendly companion for lessons, stories, and fun English adventures.
+              </div>
+            </div>
           </div>
 
           <div className="mt-10 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">

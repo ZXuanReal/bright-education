@@ -1,4 +1,6 @@
 import {
+  Award,
+  Bell,
   ChevronDown,
   ChevronRight,
   FolderOpen,
@@ -6,6 +8,7 @@ import {
   LogOut,
   Menu,
   Search,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -25,10 +28,11 @@ type RouteMeta = {
 
 const routeMetaMap: Record<string, RouteMeta> = {
   '/dashboard': { section: 'Overview', title: 'Dashboard' },
-  '/documents': { section: 'Workspace', title: 'Documents' },
-  '/exercises': { section: 'Workspace', title: 'Bài tập' },
-  '/exercise-history': { section: 'Workspace', title: 'Lịch sử làm bài' },
-  '/leaderboard': { section: 'Workspace', title: 'Bảng xếp hạng' },
+  '/documents': { section: 'Learning Zone', title: 'Documents' },
+  '/exercises': { section: 'Learning Zone', title: 'Bài tập' },
+  '/exercise-history': { section: 'Learning Zone', title: 'Lịch sử làm bài' },
+  '/leaderboard': { section: 'Learning Zone', title: 'Bảng xếp hạng' },
+  '/profile': { section: 'Learning Zone', title: 'Huy hiệu & Hồ sơ' },
   '/users': { section: 'Administration', title: 'Users & Roles' },
   '/forbidden': { section: 'Access', title: '403 Forbidden' },
 };
@@ -46,9 +50,11 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
 
   const [searchValue, setSearchValue] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const notifMenuRef = useRef<HTMLDivElement | null>(null);
 
   const meta = routeMetaMap[location.pathname] ?? { section: 'Portal', title: 'Grow Brighter' };
 
@@ -62,7 +68,6 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
       .slice(0, 2)
       .toUpperCase() || 'U';
 
-  // Keyboard shortcut: Cmd/Ctrl + K focuses search bar
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -70,23 +75,26 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         searchInputRef.current?.focus();
       } else if (event.key === 'Escape') {
         setMenuOpen(false);
+        setNotifOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close profile dropdown on outside click
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !notifOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [menuOpen]);
+  }, [menuOpen, notifOpen]);
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -100,6 +108,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
 
   const handleNavigate = (to: string) => {
     setMenuOpen(false);
+    setNotifOpen(false);
     navigate(to);
   };
 
@@ -110,7 +119,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-white/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between gap-4 border-b border-[var(--color-border)] bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       {/* Left: Mobile drawer button + Breadcrumbs */}
       <div className="flex min-w-0 items-center gap-3">
         <button
@@ -136,8 +145,8 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         </div>
       </div>
 
-      {/* Right: Search + Profile Dropdown */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      {/* Right: Search + Notifications + Profile Dropdown */}
+      <div className="flex items-center gap-2 sm:gap-3">
         <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
           <Search
             size={15}
@@ -168,7 +177,6 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
           )}
         </form>
 
-        {/* Mobile search shortcut button */}
         <button
           type="button"
           onClick={() => navigate('/documents')}
@@ -177,6 +185,55 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
         >
           <Search size={16} />
         </button>
+
+        {/* Notifications Popover */}
+        <div className="relative" ref={notifMenuRef}>
+          <button
+            type="button"
+            onClick={() => setNotifOpen((prev) => !prev)}
+            aria-label="Notifications"
+            aria-expanded={notifOpen}
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-white text-slate-600 transition hover:bg-slate-50 hover:text-[#635bdb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635bdb]"
+          >
+            <Bell size={16} />
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-white" />
+          </button>
+
+          {notifOpen && (
+            <div className="animate-pop-in absolute right-0 mt-2 w-72 origin-top-right rounded-2xl border border-[var(--color-border)] bg-white p-3 shadow-[var(--shadow-dropdown)]">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <span className="font-display text-xs font-bold text-slate-800">Portal Highlights</span>
+                <span className="rounded-full bg-[#f0efff] px-2 py-0.5 text-[10px] font-bold text-[#635bdb]">
+                  {user?.role || 'PORTAL'}
+                </span>
+              </div>
+              <div className="mt-2.5 space-y-2 text-xs text-slate-600">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('/exercises')}
+                  className="flex w-full items-start gap-2.5 rounded-xl bg-[#f7f7fc] p-2.5 text-left transition hover:bg-[#f0efff]"
+                >
+                  <Sparkles size={15} className="mt-0.5 shrink-0 text-[#635bdb]" />
+                  <div>
+                    <div className="font-semibold text-slate-800">Interactive Practice Lab</div>
+                    <div className="text-[11px] text-slate-500">Try Vocabulary, Grammar & Reading adventures!</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('/documents')}
+                  className="flex w-full items-start gap-2.5 rounded-xl bg-slate-50 p-2.5 text-left transition hover:bg-sky-50"
+                >
+                  <FolderOpen size={15} className="mt-0.5 shrink-0 text-sky-600" />
+                  <div>
+                    <div className="font-semibold text-slate-800">Digital Learning Library</div>
+                    <div className="text-[11px] text-slate-500">Explore videos, PDFs, and study materials.</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* User / Admin Profile Menu */}
         {user && (
@@ -219,7 +276,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
               <div
                 role="menu"
                 aria-label="Account menu"
-                className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-[var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-dropdown)]"
+                className="animate-pop-in absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-[var(--color-border)] bg-white p-1.5 shadow-[var(--shadow-dropdown)]"
               >
                 <div className="border-b border-slate-100 px-3 py-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -246,6 +303,15 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
                   >
                     <LayoutDashboard size={15} className="text-slate-400" />
                     Dashboard Overview
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleNavigate('/profile')}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-slate-100/80"
+                  >
+                    <Award size={15} className="text-pink-500" />
+                    Profile &amp; Achievements
                   </button>
                   <button
                     type="button"

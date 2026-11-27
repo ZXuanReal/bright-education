@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronRight, Download, FilePlus2, Film, Folder, Search, Upload, X } from 'lucide-react';
+import { ChevronRight, Download, Eye, FilePlus2, Film, Folder, LayoutGrid, List, Search, Share2, Upload, X } from 'lucide-react';
 import { DocumentCard } from '../components/DocumentCard';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { UploadDocumentModal, type UploadMode, type UploadPayload } from '../components/UploadDocumentModal';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
@@ -50,6 +52,8 @@ export function DocumentsPage() {
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewDocxHtml, setPreviewDocxHtml] = useState('');
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'VIDEO' | 'PDF' | 'DOC' | 'OTHER'>('ALL');
 
   const currentFolderId = folderPath.length ? folderPath[folderPath.length - 1].id : null;
   const canUpload = user?.role === 'ADMIN' || user?.role === 'TEACHER';
@@ -304,10 +308,56 @@ export function DocumentsPage() {
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <Search size={18} className="text-slate-400" />
-          <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search in all documents & videos..." className="w-full border-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+      <div className="rounded-3xl border border-[var(--color-border)] bg-white p-4 shadow-[var(--shadow-card)]">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-1 items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[#f7f8fc] px-4 py-2.5 focus-within:border-[#635bdb] focus-within:bg-white">
+            <Search size={18} className="text-slate-400" />
+            <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search in all documents & videos..." className="w-full border-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { key: 'ALL', label: 'All' },
+                { key: 'VIDEO', label: 'Videos' },
+                { key: 'PDF', label: 'PDFs' },
+                { key: 'DOC', label: 'Word / Text' },
+                { key: 'OTHER', label: 'Other' },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setTypeFilter(tab.key)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    typeFilter === tab.key
+                      ? 'bg-[#635bdb] text-white shadow-xs'
+                      : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-xl border border-[var(--color-border)] bg-[#f7f8fc] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`rounded-lg p-1.5 transition ${viewMode === 'grid' ? 'bg-white text-[#635bdb] shadow-xs' : 'text-slate-400 hover:text-slate-700'}`}
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                className={`rounded-lg p-1.5 transition ${viewMode === 'list' ? 'bg-white text-[#635bdb] shadow-xs' : 'text-slate-400 hover:text-slate-700'}`}
+              >
+                <List size={15} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -344,27 +394,115 @@ export function DocumentsPage() {
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-3xl border border-[var(--color-border)] bg-white p-5 shadow-[var(--shadow-card)]">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-slate-800">Documents & Videos</h2>
+            <h2 className="font-display text-lg font-bold text-slate-800">Learning Library</h2>
             <div className="text-sm text-slate-500">{loading ? 'Loading...' : `${totalResults} results`}</div>
           </div>
         </div>
-        {documents.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {documents.map((document) => (
-              <DocumentCard
-                key={document.id}
-                document={document}
-                onPreview={() => void handlePreview(document)}
-                onDownload={() => void handleDownload(document)}
-                onShare={() => setShareDocument(document)}
-                canShare={user?.role === 'ADMIN' || (user?.role === 'TEACHER' && document.uploadedByName === user?.fullName)}
+        {loading ? (
+          <LoadingState rows={4} variant={viewMode === 'list' ? 'table' : 'cards'} />
+        ) : (() => {
+          const filteredDocs = documents.filter((doc) => {
+            if (typeFilter === 'ALL') return true;
+            const ext = (doc.extension || '').toLowerCase();
+            if (typeFilter === 'VIDEO') return isVideoDocument(doc);
+            if (typeFilter === 'PDF') return ext === 'pdf';
+            if (typeFilter === 'DOC') return ['doc', 'docx', 'txt'].includes(ext);
+            return !isVideoDocument(doc) && !['pdf', 'doc', 'docx', 'txt'].includes(ext);
+          });
+
+          if (filteredDocs.length === 0) {
+            return (
+              <EmptyState
+                mood="happy"
+                title="Your learning library is waiting for new adventures!"
+                description={
+                  searchTerm || typeFilter !== 'ALL'
+                    ? 'No documents match your current search or filter. Try clearing the filter!'
+                    : 'Upload your first lesson video or document to start building this folder.'
+                }
               />
-            ))}
-          </div>
-        ) : !loading && <p className="py-8 text-center text-sm text-slate-500">No documents found.</p>}
+            );
+          }
+
+          if (viewMode === 'list') {
+            return (
+              <div className="divide-y divide-slate-100 rounded-2xl border border-[var(--color-border)]">
+                {filteredDocs.map((document) => {
+                  const canShare =
+                    user?.role === 'ADMIN' ||
+                    (user?.role === 'TEACHER' && document.uploadedByName === user?.fullName);
+                  return (
+                    <div
+                      key={document.id}
+                      className="flex flex-wrap items-center justify-between gap-4 p-4 transition hover:bg-slate-50/70"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-lg bg-[#f0efff] px-2 py-0.5 text-[11px] font-bold uppercase text-[#5146c8]">
+                            {document.extension || 'FILE'}
+                          </span>
+                          <h3 className="truncate font-display text-sm font-bold text-slate-800">
+                            {document.title}
+                          </h3>
+                        </div>
+                        <div className="mt-1 text-xs text-slate-500">
+                          {document.folderName || 'Root'} • {document.uploadedByName || 'Unknown'} •{' '}
+                          {document.sizeInBytes ? `${(document.sizeInBytes / 1024 / 1024).toFixed(1)} MB` : '0 MB'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {canShare && (
+                          <button
+                            type="button"
+                            onClick={() => setShareDocument(document)}
+                            title="Manage access"
+                            className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:text-[#635bdb]"
+                          >
+                            <Share2 size={14} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handlePreview(document)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#635bdb]/30 hover:bg-[#f0efff]/60 hover:text-[#5146c8]"
+                        >
+                          <Eye size={13} />
+                          Preview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDownload(document)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#635bdb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#5146c8]"
+                        >
+                          <Download size={13} />
+                          Download
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          return (
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+              {filteredDocs.map((document) => (
+                <DocumentCard
+                  key={document.id}
+                  document={document}
+                  onPreview={() => void handlePreview(document)}
+                  onDownload={() => void handleDownload(document)}
+                  onShare={() => setShareDocument(document)}
+                  canShare={user?.role === 'ADMIN' || (user?.role === 'TEACHER' && document.uploadedByName === user?.fullName)}
+                />
+              ))}
+            </div>
+          );
+        })()}
       </section>
 
       {shareDocument && (
